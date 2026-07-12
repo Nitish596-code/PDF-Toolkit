@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PDF Toolkit — Professional PDF Tools</title>
+<meta name="description" content="Free online PDF tools — merge, split, compress, rotate, lock and unlock PDFs in your browser."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --font: 'Inter', system-ui, sans-serif;
+  --bg: #F4F4F6; --surface: #FFFFFF; --surface-2: #EDEDF0; --surface-3: #E2E2E6;
+  --border: #DCDCE0; --border-md: #C8C8CD;
+  --text: #111114; --text-2: #55555C; --text-3: #98989F;
+  --merge: #2563EB; --merge-bg: #EFF6FF;
+  --split: #7C3AED; --split-bg: #F5F3FF;
+  --compress: #D97706; --compress-bg: #FFFBEB;
+  --rotate: #0891B2; --rotate-bg: #ECFEFF;
+  --lock: #DC2626; --lock-bg: #FEF2F2;
+  --unlock: #16A34A; --unlock-bg: #F0FDF4;
+  --ok: #16A34A; --ok-bg: #F0FDF4; --ok-bd: #BBF7D0;
+  --err: #DC2626; --err-bg: #FEF2F2; --err-bd: #FECACA;
+  --info: #2563EB; --info-bg: #EFF6FF; --info-bd: #BFDBFE; --info-tx: #1D4ED8;
+  --r-sm: 6px; --r: 10px; --r-lg: 14px;
+  --sh-xs: 0 1px 2px rgba(0,0,0,.04); --sh-sm: 0 1px 3px rgba(0,0,0,.06);
+  --sh: 0 2px 8px rgba(0,0,0,.07); --sh-lg: 0 8px 30px rgba(0,0,0,.08);
+  --ease: .18s ease; --ease-out: .3s cubic-bezier(.22,1,.36,1);
+  --sidebar: 260px;
+}
+[data-theme="dark"] {
+  --bg: #0C0C0E; --surface: #17171A; --surface-2: #222226; --surface-3: #2C2C31;
+  --border: #333338; --border-md: #44444A;
+  --text: #EAEAED; --text-2: #98989F; --text-3: #606068;
+  --merge-bg: rgba(37,99,235,.1); --split-bg: rgba(124,58,237,.1);
+  --compress-bg: rgba(217,119,6,.1); --rotate-bg: rgba(8,145,178,.1);
+  --lock-bg: rgba(220,38,38,.1); --unlock-bg: rgba(22,163,74,.1);
+  --info-bg: rgba(37,99,235,.1); --info-bd: rgba(37,99,235,.25); --info-tx: #93C5FD;
+  --ok-bg: rgba(22,163,74,.1); --ok-bd: rgba(22,163,74,.25);
+  --err-bg: rgba(220,38,38,.1); --err-bd: rgba(220,38,38,.25);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font); font-size: 14px; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+.mob-header { display: none; position: fixed; top: 0; left: 0; right: 0; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); z-index: 200; align-items: center; justify-content: space-between; padding: 0 16px; }
+.mob-header button { width: 38px; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+.mob-logo { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; text-decoration: none; color: var(--text); }
+.mob-logo i { color: var(--merge); }
+
+.sb-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 249; opacity: 0; transition: opacity .25s; }
+.sb-overlay.show { display: block; opacity: 1; }
+
+.sidebar { width: var(--sidebar); min-height: 100vh; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 250; transition: transform .3s var(--ease-out); }
+.sb-top { flex: 1; overflow-y: auto; padding: 20px 16px; }
+.sb-brand { display: flex; align-items: center; gap: 12px; padding: 0 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.sb-logo-mark { width: 38px; height: 38px; background: var(--merge); border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+.sb-brand-text { display: flex; flex-direction: column; }
+.sb-brand-name { font-size: 16px; font-weight: 700; letter-spacing: -.4px; }
+.sb-brand-tagline { font-size: 11px; color: var(--text-3); }
+.sb-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--text-3); padding: 0 8px 8px; }
+.sb-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500; transition: all var(--ease); margin-bottom: 2px; }
+.sb-link:hover { background: var(--surface-2); color: var(--text); }
+.sb-link.active { background: var(--surface-2); color: var(--text); }
+.sb-link-ico { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; background: var(--surface-3); color: var(--text-3); }
+.sb-link.active .sb-link-ico.merge { background: var(--merge-bg); color: var(--merge); }
+.sb-link.active .sb-link-ico.split { background: var(--split-bg); color: var(--split); }
+.sb-link.active .sb-link-ico.compress { background: var(--compress-bg); color: var(--compress); }
+.sb-link.active .sb-link-ico.rotate { background: var(--rotate-bg); color: var(--rotate); }
+.sb-link.active .sb-link-ico.lock { background: var(--lock-bg); color: var(--lock); }
+.sb-link.active .sb-link-ico.unlock { background: var(--unlock-bg); color: var(--unlock); }
+.sb-link-body { display: flex; flex-direction: column; gap: 1px; }
+.sb-link-desc { font-size: 11px; color: var(--text-3); font-weight: 400; }
+
+.sb-bottom { padding: 16px; border-top: 1px solid var(--border); }
+.sb-privacy-card { display: flex; gap: 10px; padding: 12px; background: var(--ok-bg); border-radius: var(--r-sm); border: 1px solid var(--ok-bd); margin-bottom: 12px; }
+.sb-privacy-icon { color: var(--ok); font-size: 16px; }
+.sb-privacy-title { font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+.sb-privacy-text { font-size: 11px; color: var(--text-2); line-height: 1.5; }
+.sb-theme-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all var(--ease); }
+.sb-theme-toggle:hover { background: var(--surface-2); }
+
+.main { margin-left: var(--sidebar); flex: 1; min-height: 100vh; padding: 28px 32px 40px; max-width: 100%; }
+.tv { display: none; animation: fadeUp .35s var(--ease-out); }
+.tv.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.tool-header { display: flex; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
+.tool-icon { width: 48px; height: 48px; border-radius: var(--r); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.tool-icon.merge { background: var(--merge-bg); color: var(--merge); }
+.tool-icon.split { background: var(--split-bg); color: var(--split); }
+.tool-icon.compress { background: var(--compress-bg); color: var(--compress); }
+.tool-icon.rotate { background: var(--rotate-bg); color: var(--rotate); }
+.tool-icon.lock { background: var(--lock-bg); color: var(--lock); }
+.tool-icon.unlock { background: var(--unlock-bg); color: var(--unlock); }
+.tool-title { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
+.tool-subtitle { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+.status-pill { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.idle { background: var(--text-3); }
+.dot.active { background: var(--merge); animation: pulse 1.2s infinite; }
+.dot.done { background: var(--ok); }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,.35); } 50% { box-shadow: 0 0 0 6px rgba(37,99,235,0); } }
+
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; display: flex; align-items: center; gap: 14px; box-shadow: var(--sh-xs); }
+.stat-icon-wrap { width: 40px; height: 40px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.stat-icon-wrap.merge-i { background: var(--merge-bg); color: var(--merge); }
+.stat-icon-wrap.blue-i { background: var(--info-bg); color: var(--info); }
+.stat-icon-wrap.green-i { background: var(--unlock-bg); color: var(--ok); }
+.stat-val { font-size: 20px; font-weight: 700; letter-spacing: -.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-label { font-size: 11.5px; color: var(--text-3); margin-top: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: .3px; }
+
+.workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-xs); overflow: hidden; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+.panel-head-actions { display: flex; gap: 8px; }
+.panel-body { padding: 20px; }
+
+.btn-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all var(--ease); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn-ghost.danger { color: var(--err); border-color: var(--err-bd); }
+.btn-ghost.danger:hover { background: var(--err-bg); }
+.btn-ghost.full { width: 100%; justify-content: center; padding: 10px; }
+
+.drop-zone { padding: 16px; position: relative; }
+.drop-zone input[type="file"] { display: none; }
+.dz-content { border: 2px dashed var(--border-md); border-radius: var(--r); padding: 36px 20px; text-align: center; transition: all var(--ease); cursor: pointer; background: var(--surface-2); }
+.dz-content:hover, .drop-zone.over .dz-content { border-color: var(--merge); background: var(--merge-bg); }
+.dz-icon-circle { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--text-3); box-shadow: var(--sh-sm); transition: all var(--ease); }
+.dz-content:hover .dz-icon-circle { background: var(--merge); color: #fff; transform: translateY(-2px); }
+.dz-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.dz-hint { font-size: 13px; color: var(--text-3); margin-bottom: 18px; }
+.btn-browse { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: var(--r-sm); border: 1px solid var(--border-md); background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: all var(--ease); }
+.btn-browse:hover { background: var(--surface-2); border-color: var(--text-3); }
+
+.file-list-container { padding: 0 16px 16px; }
+.file-list { list-style: none; max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; }
+.file-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.file-item:last-child { border-bottom: none; }
+.file-thumb { width: 32px; height: 42px; border-radius: 3px; overflow: hidden; background: var(--surface-3); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.file-thumb i { color: var(--text-3); font-size: 14px; }
+.file-item-meta { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.file-item-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-item-sub { font-size: 11.5px; color: var(--text-3); }
+.file-item-badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: var(--merge-bg); color: var(--merge); font-weight: 600; }
+.file-item-rm { width: 26px; height: 26px; border-radius: var(--r-sm); border: none; background: transparent; color: var(--text-3); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.file-item-rm:hover { background: var(--err-bg); color: var(--err); }
+.add-more-bar { display: flex; }
+
+.file-info-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.fib-icon { width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--err); }
+.fib-meta { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.fib-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fib-sub { font-size: 12px; color: var(--text-3); }
+.btn-icon-ghost { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+.pdf-preview-pane { display: none; flex-direction: column; align-items: center; gap: 16px; padding: 20px; max-height: 400px; overflow-y: auto; background: var(--surface-2); border-top: 1px solid var(--border); }
+.pdf-preview-pane canvas { max-width: 100%; height: auto; border-radius: var(--r-sm); box-shadow: var(--sh-sm); background: #fff; }
+
+.field-row { margin-bottom: 20px; }
+.field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .4px; }
+.field-hint { font-size: 11px; color: var(--text-3); font-weight: 400; text-transform: none; margin-left: 6px; }
+.text-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border-md); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-size: 14px; outline: none; transition: all var(--ease); }
+.text-input:focus { border-color: var(--merge); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.mono { font-family: 'SF Mono', monospace; }
+.num-input { width: 100px; padding: 10px 14px; border: 1.5px solid var(--border-md); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-size: 14px; text-align: center; outline: none; }
+
+.seg-group { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 4px; gap: 2px; }
+.seg-btn { padding: 7px 16px; border: none; border-radius: 5px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all var(--ease); display: flex; align-items: center; gap: 6px; }
+.seg-btn.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--sh-xs); }
+
+.compress-level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.level-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; border: 1.5px solid var(--border-md); border-radius: var(--r); background: var(--surface); color: var(--text-2); cursor: pointer; transition: all var(--ease); }
+.level-card i { font-size: 22px; }
+.level-name { font-size: 13px; font-weight: 600; }
+.level-desc { font-size: 11px; color: var(--text-3); }
+.level-card.active { border-color: var(--compress); background: var(--compress-bg); color: var(--compress); }
+
+.angle-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.angle-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border: 1.5px solid var(--border-md); border-radius: var(--r); background: var(--surface); color: var(--text-2); cursor: pointer; transition: all var(--ease); }
+.angle-icon i { font-size: 22px; }
+.angle-label { font-size: 13px; font-weight: 600; }
+.angle-sub { font-size: 10.5px; color: var(--text-3); }
+.angle-card.active { border-color: var(--rotate); background: var(--rotate-bg); color: var(--rotate); }
+
+.pw-input-wrap { display: flex; gap: 8px; align-items: center; }
+.pw-eye-btn { width: 42px; height: 42px; border: 1.5px solid var(--border-md); border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.pw-strength-bar { height: 5px; background: var(--surface-2); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.pw-strength-fill { height: 100%; width: 0%; transition: width .3s, background .3s; }
+.pw-strength-label { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+.info-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--info-bg); border: 1px solid var(--info-bd); border-radius: var(--r-sm); font-size: 12.5px; color: var(--info-tx); line-height: 1.5; margin-bottom: 20px; }
+.info-banner i { font-size: 16px; margin-top: 1px; }
+
+.action-zone { margin-top: 24px; }
+.btn-action { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 20px; border-radius: var(--r); border: none; font-size: 15px; font-weight: 700; cursor: pointer; transition: all var(--ease); color: #fff; position: relative; overflow: hidden; }
+.btn-action:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); box-shadow: var(--sh); }
+.btn-action:disabled { opacity: .5; cursor: default; }
+.merge-btn { background: var(--merge); }
+.split-btn { background: var(--split); }
+.compress-btn { background: var(--compress); }
+.rotate-btn { background: var(--rotate); }
+.lock-btn { background: var(--lock); }
+.unlock-btn { background: var(--unlock); }
+
+.progress-wrap { margin-top: 20px; display: none; }
+.progress-wrap.show { display: block; }
+.progress-header { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+.progress-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+.progress-fill { height: 100%; border-radius: 4px; transition: width .3s; background: var(--merge); }
+.progress-fill.done { background: var(--ok); }
+
+.result-zone { margin-top: 20px; }
+.result-empty { text-align: center; padding: 24px; color: var(--text-3); font-size: 13px; border: 1px dashed var(--border); border-radius: var(--r); }
+.result-empty i { display: block; font-size: 32px; margin-bottom: 12px; opacity: .3; }
+.result-item { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--ok-bg); border: 1px solid var(--ok-bd); border-radius: var(--r); margin-bottom: 12px; }
+.result-item:last-child { margin-bottom: 0; }
+.result-item-icon { font-size: 24px; color: var(--ok); }
+.result-item-meta { flex: 1; min-width: 0; }
+.result-item-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-item-info { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.btn-download { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--r-sm); background: var(--ok); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; transition: all var(--ease); }
+.btn-download:hover { filter: brightness(1.1); }
+.result-error { display: flex; gap: 10px; padding: 14px; background: var(--err-bg); border: 1px solid var(--err-bd); border-radius: var(--r); color: var(--err); font-size: 13px; }
+
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column-reverse; gap: 10px; }
+.toast { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--sh-lg); font-size: 13.5px; font-weight: 500; min-width: 280px; max-width: 400px; animation: slideIn .35s var(--ease-out); }
+.toast.out { animation: slideOut .25s ease forwards; }
+.toast i { font-size: 18px; }
+.toast.t-ok i { color: var(--ok); }
+.toast.t-err i { color: var(--err); }
+.toast.t-info i { color: var(--info); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(40px) scale(.95); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes slideOut { to { opacity: 0; transform: translateX(40px) scale(.95); } }
+
+@media(max-width: 1100px) { .workspace { grid-template-columns: 1fr; } }
+@media(max-width: 768px) {
+  .mob-header { display: flex; }
+  .sidebar { transform: translateX(-100%); z-index: 300; }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 70px 16px 30px; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .stats-row .stat-card:last-child { grid-column: span 2; }
+  .compress-level-grid, .angle-picker { grid-template-columns: repeat(2, 1fr); }
+  .toast-container { left: 16px; right: 16px; bottom: 16px; }
+  .toast { min-width: auto; max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header class="mob-header">
+  <button id="hamburger"><i class="fa-solid fa-bars"></i></button>
+  <a href="#" class="mob-logo"><i class="fa-solid fa-file-pdf"></i><span>PDF Toolkit</span></a>
+  <button id="mobTheme"><i class="fa-solid fa-moon"></i></button>
+</header>
+
+<div class="sb-overlay" id="sbOverlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-top">
+    <div class="sb-brand">
+      <div class="sb-logo-mark"><i class="fa-solid fa-file-pdf"></i></div>
+      <div class="sb-brand-text">
+        <span class="sb-brand-name">PDF Toolkit</span>
+        <span class="sb-brand-tagline">Professional PDF Tools</span>
+      </div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-section-label">Tools</div>
+      <a href="#" class="sb-link active" data-tool="merge"><span class="sb-link-ico merge"><i class="fa-solid fa-layer-group"></i></span><div class="sb-link-body"><span>Merge PDF</span><span class="sb-link-desc">Combine multiple files</span></div></a>
+      <a href="#" class="sb-link" data-tool="split"><span class="sb-link-ico split"><i class="fa-solid fa-scissors"></i></span><div class="sb-link-body"><span>Split PDF</span><span class="sb-link-desc">Extract pages or ranges</span></div></a>
+      <a href="#" class="sb-link" data-tool="compress"><span class="sb-link-ico compress"><i class="fa-solid fa-compress-arrows-alt"></i></span><div class="sb-link-body"><span>Compress PDF</span><span class="sb-link-desc">Reduce file size</span></div></a>
+      <a href="#" class="sb-link" data-tool="rotate"><span class="sb-link-ico rotate"><i class="fa-solid fa-rotate-right"></i></span><div class="sb-link-body"><span>Rotate PDF</span><span class="sb-link-desc">Fix page orientation</span></div></a>
+      <a href="#" class="sb-link" data-tool="lock"><span class="sb-link-ico lock"><i class="fa-solid fa-lock"></i></span><div class="sb-link-body"><span>Lock PDF</span><span class="sb-link-desc">Password protect files</span></div></a>
+      <a href="#" class="sb-link" data-tool="unlock"><span class="sb-link-ico unlock"><i class="fa-solid fa-lock-open"></i></span><div class="sb-link-body"><span>Unlock PDF</span><span class="sb-link-desc">Remove protection</span></div></a>
+    </nav>
+  </div>
+  <div class="sb-bottom">
+    <div class="sb-privacy-card">
+      <div class="sb-privacy-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <div class="sb-privacy-title">100% Private</div>
+        <div class="sb-privacy-text">Files are processed locally. Nothing is uploaded.</div>
+      </div>
+    </div>
+    <button class="sb-theme-toggle" id="sbTheme"><i class="fa-solid fa-moon"></i><span>Dark Mode</span></button>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- MERGE -->
+  <section class="tv active" id="v-merge">
+    <div class="tool-header">
+      <div class="tool-icon merge"><i class="fa-solid fa-layer-group"></i></div>
+      <div><h1 class="tool-title">Merge PDF</h1><p class="tool-subtitle">Combine multiple PDF files into one document</p></div>
+      <div class="status-pill" id="merge-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="m-count">0</div><div class="stat-label">Files Added</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="m-size">0 KB</div><div class="stat-label">Total Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-copy"></i></div><div><div class="stat-val" id="m-pages">0</div><div class="stat-label">Total Pages</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>PDF Files</h2><div class="panel-head-actions"><button class="btn-ghost danger" id="merge-clear-btn"><i class="fa-solid fa-trash"></i> Clear</button></div></div>
+        <div class="drop-zone" id="merge-dz">
+          <input type="file" id="merge-input" multiple accept=".pdf,application/pdf"/>
+          <div class="dz-content">
+            <div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            <p class="dz-title">Drop PDF files here</p>
+            <p class="dz-hint">or click to browse</p>
+            <button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse Files</button>
+          </div>
+        </div>
+        <div class="file-list-container" id="merge-list-wrap" style="display:none">
+          <ul class="file-list" id="merge-list"></ul>
+          <div class="add-more-bar"><input type="file" id="merge-add-input" multiple accept=".pdf,application/pdf" style="display:none"/><button class="btn-ghost full" id="merge-add-btn"><i class="fa-solid fa-plus"></i> Add more PDFs</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Output & Preview</h2></div>
+        <div class="panel-body">
+          <div class="info-banner"><i class="fa-solid fa-circle-info"></i><span>Files merge in the order shown. Add at least 2 PDFs to begin.</span></div>
+          <div class="action-zone" id="merge-action" style="display:none">
+            <button class="btn-action merge-btn" id="merge-go"><i class="fa-solid fa-layer-group"></i> Merge PDFs</button>
+          </div>
+          <div class="progress-wrap" id="merge-prog"><div class="progress-header"><span>Merging…</span><span id="merge-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill" id="merge-prog-fill"></div></div></div>
+          <div class="result-zone" id="merge-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Merged file will appear here</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPLIT -->
+  <section class="tv" id="v-split">
+    <div class="tool-header">
+      <div class="tool-icon split"><i class="fa-solid fa-scissors"></i></div>
+      <div><h1 class="tool-title">Split PDF</h1><p class="tool-subtitle">Separate pages into individual files or ranges</p></div>
+      <div class="status-pill" id="split-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="sp-fname-s">—</div><div class="stat-label">File</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="sp-size-s">—</div><div class="stat-label">Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-copy"></i></div><div><div class="stat-val" id="sp-pages-s">—</div><div class="stat-label">Pages</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload & Preview</h2></div>
+        <div class="drop-zone" id="split-dz"><input type="file" id="split-input" accept=".pdf,application/pdf"/><div class="dz-content"><div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div><p class="dz-title">Drop your PDF here</p><p class="dz-hint">Select one PDF file to split</p><button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse</button></div></div>
+        <div class="file-info-bar" id="split-fibar" style="display:none"><div class="fib-icon"><i class="fa-solid fa-file-pdf"></i></div><div class="fib-meta"><span class="fib-name" id="split-fn"></span><span class="fib-sub" id="split-fm"></span></div><button class="btn-icon-ghost" id="split-rm"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="pdf-preview-pane" id="split-preview"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Split Options</h2></div>
+        <div class="panel-body">
+          <div class="field-row"><label class="field-label">Split Mode</label><div class="seg-group" id="split-mode-seg"><button class="seg-btn on" data-m="range"><i class="fa-solid fa-list-ol"></i> By Range</button><button class="seg-btn" data-m="every"><i class="fa-solid fa-th-large"></i> Every N</button><button class="seg-btn" data-m="each"><i class="fa-solid fa-file"></i> Each Page</button></div></div>
+          <div class="field-row" id="split-range-group"><label class="field-label">Page Ranges <span class="field-hint">e.g. 1-3, 5, 7-10</span></label><input type="text" class="text-input mono" id="split-range" placeholder="1-3, 5, 7-10"/></div>
+          <div class="field-row" id="split-every-group" style="display:none"><label class="field-label">Pages Per File</label><input type="number" class="num-input" id="split-every-n" value="1" min="1"/></div>
+          <div class="action-zone" id="split-action" style="display:none"><button class="btn-action split-btn" id="split-go"><i class="fa-solid fa-scissors"></i> Split PDF</button></div>
+          <div class="progress-wrap" id="split-prog"><div class="progress-header"><span>Splitting…</span><span id="split-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill split-btn" id="split-prog-fill" style="background:var(--split)"></div></div></div>
+          <div class="result-zone" id="split-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Split files will appear here</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPRESS -->
+  <section class="tv" id="v-compress">
+    <div class="tool-header">
+      <div class="tool-icon compress"><i class="fa-solid fa-compress-arrows-alt"></i></div>
+      <div><h1 class="tool-title">Compress PDF</h1><p class="tool-subtitle">Reduce file size by optimizing images and removing data</p></div>
+      <div class="status-pill" id="compress-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="cp-fname-s">—</div><div class="stat-label">File</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="cp-size-s">—</div><div class="stat-label">Original Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-copy"></i></div><div><div class="stat-val" id="cp-pages-s">—</div><div class="stat-label">Pages</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload & Preview</h2></div>
+        <div class="drop-zone" id="compress-dz"><input type="file" id="compress-input" accept=".pdf,application/pdf"/><div class="dz-content"><div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div><p class="dz-title">Drop your PDF here</p><p class="dz-hint">Select one PDF to compress</p><button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse</button></div></div>
+        <div class="file-info-bar" id="compress-fibar" style="display:none"><div class="fib-icon"><i class="fa-solid fa-file-pdf"></i></div><div class="fib-meta"><span class="fib-name" id="compress-fn"></span><span class="fib-sub" id="compress-fm"></span></div><button class="btn-icon-ghost" id="compress-rm"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="pdf-preview-pane" id="compress-preview"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Compression Options</h2></div>
+        <div class="panel-body">
+          <div class="field-row"><label class="field-label">Compression Level</label><div class="compress-level-grid" id="compress-lvl-grid"><button class="level-card" data-l="low"><i class="fa-solid fa-gauge-simple-low"></i><span class="level-name">Lossless</span><span class="level-desc">Basic optimization</span></button><button class="level-card active" data-l="medium"><i class="fa-solid fa-gauge-simple"></i><span class="level-name">Recommended</span><span class="level-desc">HD quality, less size</span></button><button class="level-card" data-l="high"><i class="fa-solid fa-gauge-simple-high"></i><span class="level-name">Extreme</span><span class="level-desc">Smallest size</span></button></div></div>
+          <div class="info-banner"><i class="fa-solid fa-circle-info"></i><span>Recommended level renders PDF at 144 DPI and optimizes images heavily while maintaining high visual quality (Similar to Smallpdf Basic).</span></div>
+          <div class="action-zone" id="compress-action" style="display:none"><button class="btn-action compress-btn" id="compress-go"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</button></div>
+          <div class="progress-wrap" id="compress-prog"><div class="progress-header"><span>Compressing…</span><span id="compress-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill compress-btn" id="compress-prog-fill" style="background:var(--compress)"></div></div></div>
+          <div class="result-zone" id="compress-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Compressed file will appear here</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROTATE -->
+  <section class="tv" id="v-rotate">
+    <div class="tool-header">
+      <div class="tool-icon rotate"><i class="fa-solid fa-rotate-right"></i></div>
+      <div><h1 class="tool-title">Rotate PDF</h1><p class="tool-subtitle">Fix orientation of all or specific pages</p></div>
+      <div class="status-pill" id="rotate-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="rt-fname-s">—</div><div class="stat-label">File</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="rt-size-s">—</div><div class="stat-label">Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-copy"></i></div><div><div class="stat-val" id="rt-pages-s">—</div><div class="stat-label">Pages</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload & Preview</h2></div>
+        <div class="drop-zone" id="rotate-dz"><input type="file" id="rotate-input" accept=".pdf,application/pdf"/><div class="dz-content"><div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div><p class="dz-title">Drop your PDF here</p><p class="dz-hint">Select one PDF to rotate</p><button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse</button></div></div>
+        <div class="file-info-bar" id="rotate-fibar" style="display:none"><div class="fib-icon"><i class="fa-solid fa-file-pdf"></i></div><div class="fib-meta"><span class="fib-name" id="rotate-fn"></span><span class="fib-sub" id="rotate-fm"></span></div><button class="btn-icon-ghost" id="rotate-rm"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="pdf-preview-pane" id="rotate-preview"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Rotation Options</h2></div>
+        <div class="panel-body">
+          <div class="field-row"><label class="field-label">Rotation Angle</label><div class="angle-picker" id="angle-picker"><button class="angle-card active" data-a="90"><div class="angle-icon"><i class="fa-solid fa-rotate-right"></i></div><span class="angle-label">90°</span><span class="angle-sub">Clockwise</span></button><button class="angle-card" data-a="180"><div class="angle-icon"><i class="fa-solid fa-rotate"></i></div><span class="angle-label">180°</span><span class="angle-sub">Flip</span></button><button class="angle-card" data-a="270"><div class="angle-icon"><i class="fa-solid fa-rotate-left"></i></div><span class="angle-label">270°</span><span class="angle-sub">Counter CW</span></button></div></div>
+          <div class="action-zone" id="rotate-action" style="display:none"><button class="btn-action rotate-btn" id="rotate-go"><i class="fa-solid fa-rotate-right"></i> Rotate Pages</button></div>
+          <div class="progress-wrap" id="rotate-prog"><div class="progress-header"><span>Rotating…</span><span id="rotate-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill rotate-btn" id="rotate-prog-fill" style="background:var(--rotate)"></div></div></div>
+          <div class="result-zone" id="rotate-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Rotated file will appear here</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOCK -->
+  <section class="tv" id="v-lock">
+    <div class="tool-header">
+      <div class="tool-icon lock"><i class="fa-solid fa-lock"></i></div>
+      <div><h1 class="tool-title">Lock PDF</h1><p class="tool-subtitle">Encrypt your PDF with AES-256 password protection</p></div>
+      <div class="status-pill" id="lock-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="lk-fname-s">—</div><div class="stat-label">File</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="lk-size-s">—</div><div class="stat-label">Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-copy"></i></div><div><div class="stat-val" id="lk-pages-s">—</div><div class="stat-label">Pages</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload & Preview</h2></div>
+        <div class="drop-zone" id="lock-dz"><input type="file" id="lock-input" accept=".pdf,application/pdf"/><div class="dz-content"><div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div><p class="dz-title">Drop your PDF here</p><p class="dz-hint">Select one PDF to lock</p><button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse</button></div></div>
+        <div class="file-info-bar" id="lock-fibar" style="display:none"><div class="fib-icon"><i class="fa-solid fa-file-pdf"></i></div><div class="fib-meta"><span class="fib-name" id="lock-fn"></span><span class="fib-sub" id="lock-fm"></span></div><button class="btn-icon-ghost" id="lock-rm"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="pdf-preview-pane" id="lock-preview"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Password Settings</h2></div>
+        <div class="panel-body">
+          <div class="field-row"><label class="field-label">Password</label><div class="pw-input-wrap"><input type="password" class="text-input" id="lock-pw" placeholder="Enter password"/><button class="pw-eye-btn" id="lock-pw-eye" type="button"><i class="fa-solid fa-eye"></i></button></div></div>
+          <div class="field-row"><label class="field-label">Confirm Password</label><div class="pw-input-wrap"><input type="password" class="text-input" id="lock-pw2" placeholder="Repeat password"/><button class="pw-eye-btn" id="lock-pw2-eye" type="button"><i class="fa-solid fa-eye"></i></button></div></div>
+          <div class="info-banner"><i class="fa-solid fa-shield-halved"></i><span>Uses AES-256 encryption. The output is a <code>.encrypted</code> file. It can ONLY be decrypted back to PDF using the 'Unlock PDF' tool below.</span></div>
+          <div class="action-zone" id="lock-action" style="display:none"><button class="btn-action lock-btn" id="lock-go"><i class="fa-solid fa-lock"></i> Encrypt PDF</button></div>
+          <div class="progress-wrap" id="lock-prog"><div class="progress-header"><span>Encrypting…</span><span id="lock-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill lock-btn" id="lock-prog-fill" style="background:var(--lock)"></div></div></div>
+          <div class="result-zone" id="lock-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Encrypted file will appear here</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNLOCK -->
+  <section class="tv" id="v-unlock">
+    <div class="tool-header">
+      <div class="tool-icon unlock"><i class="fa-solid fa-lock-open"></i></div>
+      <div><h1 class="tool-title">Unlock PDF</h1><p class="tool-subtitle">Decrypt a password-protected PDF file</p></div>
+      <div class="status-pill" id="unlock-status"><span class="dot idle"></span><span>Ready</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon-wrap merge-i"><i class="fa-solid fa-file-pdf"></i></div><div><div class="stat-val" id="ul-fname-s">—</div><div class="stat-label">File</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap blue-i"><i class="fa-solid fa-hard-drive"></i></div><div><div class="stat-val" id="ul-size-s">—</div><div class="stat-label">Size</div></div></div>
+      <div class="stat-card"><div class="stat-icon-wrap green-i"><i class="fa-solid fa-shield-halved"></i></div><div><div class="stat-val" id="ul-enc-s">—</div><div class="stat-label">Status</div></div></div>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head"><h2>Upload Encrypted File</h2></div>
+        <div class="drop-zone" id="unlock-dz"><input type="file" id="unlock-input" accept=".encrypted,.pdf,application/octet-stream"/><div class="dz-content"><div class="dz-icon-circle"><i class="fa-solid fa-cloud-arrow-up"></i></div><p class="dz-title">Drop encrypted file here</p><p class="dz-hint">Upload a file locked with this tool</p><button class="btn-browse" type="button"><i class="fa-solid fa-folder-open"></i> Browse</button></div></div>
+        <div class="file-info-bar" id="unlock-fibar" style="display:none"><div class="fib-icon" style="color:var(--lock)"><i class="fa-solid fa-lock"></i></div><div class="fib-meta"><span class="fib-name" id="unlock-fn"></span><span class="fib-sub" id="unlock-fm"></span></div><button class="btn-icon-ghost" id="unlock-rm"><i class="fa-solid fa-xmark"></i></button></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Unlock Settings</h2></div>
+        <div class="panel-body">
+          <div class="field-row"><label class="field-label">Password</label><div class="pw-input-wrap"><input type="password" class="text-input" id="unlock-pw" placeholder="Enter password"/><button class="pw-eye-btn" id="unlock-pw-eye" type="button"><i class="fa-solid fa-eye"></i></button></div></div>
+          <div class="info-banner"><i class="fa-solid fa-circle-info"></i><span>Your password is used locally. Only files encrypted with the Lock tool can be unlocked here.</span></div>
+          <div class="action-zone" id="unlock-action" style="display:none"><button class="btn-action unlock-btn" id="unlock-go"><i class="fa-solid fa-lock-open"></i> Decrypt PDF</button></div>
+          <div class="progress-wrap" id="unlock-prog"><div class="progress-header"><span>Decrypting…</span><span id="unlock-prog-pct">0%</span></div><div class="progress-track"><div class="progress-fill unlock-btn" id="unlock-prog-fill" style="background:var(--unlock)"></div></div></div>
+          <div class="result-zone" id="unlock-result"><div class="result-empty"><i class="fa-solid fa-file-circle-check"></i>Decrypted file will appear here</div></div>
+          <div class="pdf-preview-pane" id="unlock-preview" style="border:none"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+'use strict';
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const qs = (s, c = document) => c.querySelector(s);
+const qsa = (s, c = document) => Array.from(c.querySelectorAll(s));
+
+function fmtBytes(b, d = 1) {
+  if (!b) return '0 B';
+  const k = 1024, sizes = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(b) / Math.log(k));
+  return parseFloat((b / Math.pow(k,i)).toFixed(d)) + ' ' + sizes[i];
+}
+
+function toast(msg, type = 'info') {
+  const wrap = qs('#toastContainer');
+  const icons = { ok: 'fa-circle-check', err: 'fa-circle-exclamation', info: 'fa-circle-info' };
+  const t = document.createElement('div');
+  t.className = `toast t-${type}`;
+  t.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${msg}</span>`;
+  wrap.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 280); }, 3600);
+}
+
+// Theme
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('pdftk-theme', theme);
+  const isDark = theme === 'dark';
+  qs('#sbTheme').innerHTML = `<i class="fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}"></i><span>${isDark ? 'Light Mode' : 'Dark Mode'}</span>`;
+  qs('#mobTheme').innerHTML = `<i class="fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}"></i>`;
+}
+applyTheme(localStorage.getItem('pdftk-theme') || 'light');
+qs('#sbTheme').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+qs('#mobTheme').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+// Sidebar
+qs('#hamburger').addEventListener('click', () => { qs('#sidebar').classList.add('open'); qs('#sbOverlay').classList.add('show'); });
+qs('#sbOverlay').addEventListener('click', () => { qs('#sidebar').classList.remove('open'); qs('#sbOverlay').classList.remove('show'); });
+
+// Tool Nav
+qsa('.sb-link').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    qsa('.sb-link').forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+    const tool = link.dataset.tool;
+    qsa('.tv').forEach(v => v.classList.remove('active'));
+    qs(`#v-${tool}`).classList.add('active');
+    if (window.innerWidth <= 768) { qs('#sidebar').classList.remove('open'); qs('#sbOverlay').classList.remove('show'); }
+  });
+});
+
+// --- Preview Rendering Engine ---
+async function renderPreview(fileData, containerId, maxPages = 1) {
+  const el = qs(`#${containerId}`);
+  if (!el || !window.pdfjsLib) return;
+  
+  el.style.display = 'flex';
+  el.innerHTML = '<div style="padding:20px;color:var(--text-3);font-size:13px"><i class="fa-solid fa-spinner fa-spin" style="margin-right:8px"></i>Loading preview…</div>';
+  
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: fileData.slice(0) }).promise;
+    el.innerHTML = '';
+    const pages = Math.min(pdf.numPages, maxPages);
+    for (let i = 1; i <= pages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
+      const scale = Math.min((el.clientWidth - 40) / vp.width, 1.5);
+      const scaled = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = scaled.width;
+      canvas.height = scaled.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: scaled }).promise;
+      el.appendChild(canvas);
+    }
+  } catch (e) {
+    el.innerHTML = '<div style="padding:16px;color:var(--text-3);font-size:12.5px;text-align:center"><i class="fa-solid fa-image" style="font-size:24px;display:block;margin-bottom:8px;opacity:.3"></i>Preview unavailable</div>';
+  }
+}
+
+async function getThumbnail(fileData) {
+  if (!window.pdfjsLib) return null;
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: fileData.slice(0) }).promise;
+    const page = await pdf.getPage(1);
+    const vp = page.getViewport({ scale: .35 });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    return canvas.toDataURL('image/jpeg', 0.6);
+  } catch { return null; }
+}
+
+// --- File State Management ---
+const singleState = {};
+
+async function handleFileLoad(tool, file) {
+  const isEnc = file.name.toLowerCase().endsWith('.encrypted') || file.name.toLowerCase().endsWith('.encrypted.pdf');
+  const validPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  
+  if (!validPdf && !isEnc) { toast('Please upload a valid file.', 'err'); return; }
+  
+  toast('Loading file…', 'info');
+  try {
+    const ab = await file.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    let pages = 0;
+    
+    if (validPdf && !isEnc) {
+      try {
+        const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+        pages = doc.getPageCount();
+      } catch {}
+    }
+    
+    singleState[tool] = { file, bytes, pages, size: file.size };
+    
+    qs(`#${tool}-dz`).style.display = 'none';
+    qs(`#${tool}-fibar`).style.display = 'flex';
+    qs(`#${tool}-fn`).textContent = file.name;
+    qs(`#${tool}-fm`).textContent = fmtBytes(file.size) + (pages ? ` • ${pages} pages` : '');
+    qs(`#${tool}-action`).style.display = 'block';
+    qs(`#${tool}-go`).disabled = false;
+    
+    // Update Stats
+    const statPrefix = tool === 'split' ? 'sp' : tool === 'compress' ? 'cp' : tool === 'rotate' ? 'rt' : tool === 'lock' ? 'lk' : 'ul';
+    qs(`#${statPrefix}-fname-s`).textContent = '1 file';
+    qs(`#${statPrefix}-size-s`).textContent = fmtBytes(file.size);
+    if (tool === 'unlock') {
+      qs('#ul-enc-s').textContent = 'Encrypted';
+    } else if (pages) {
+      qs(`#${statPrefix}-pages-s`).textContent = pages;
+    }
+    
+    // Render Previews
+    if (tool !== 'unlock') {
+      renderPreview(bytes, `${tool}-preview`, tool === 'split' ? 8 : 1);
+    }
+    
+  } catch (err) {
+    toast('Failed to load file: ' + err.message, 'err');
+  }
+}
+
+function setupDz(tool) {
+  const dz = qs(`#${tool}-dz`);
+  const input = qs(`#${tool}-input`);
+  
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) handleFileLoad(tool, e.dataTransfer.files[0]); });
+  dz.querySelector('.btn-browse').addEventListener('click', e => { e.stopPropagation(); input.click(); });
+  dz.querySelector('.dz-content').addEventListener('click', () => input.click());
+  input.addEventListener('change', e => { if (e.target.files[0]) { handleFileLoad(tool, e.target.files[0]); input.value = ''; } });
+  
+  qs(`#${tool}-rm`).addEventListener('click', () => {
+    singleState[tool] = null;
+    dz.style.display = 'block';
+    qs(`#${tool}-fibar`).style.display = 'none';
+    qs(`#${tool}-action`).style.display = 'none';
+    qs(`#${tool}-preview`).style.display = 'none';
+    qs(`#${tool}-preview`).innerHTML = '';
+    
+    const statPrefix = tool === 'split' ? 'sp' : tool === 'compress' ? 'cp' : tool === 'rotate' ? 'rt' : tool === 'lock' ? 'lk' : 'ul';
+    ['fname-s', 'size-s', 'pages-s', 'enc-s'].forEach(id => { const el = qs(`#${statPrefix}-${id}`); if (el) el.textContent = '—'; });
+    
+    qs(`#${tool}-result`).innerHTML = `<div class="result-empty"><i class="fa-solid fa-file-circle-check"></i><p>Result will appear here</p></div>`;
+  });
+}
+
+['split', 'compress', 'rotate', 'lock', 'unlock'].forEach(setupDz);
+
+// --- MERGE TOOL ---
+let mergeFiles = [];
+
+async function handleMergeFiles(rawFiles) {
+  for (const f of Array.from(rawFiles)) {
+    if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) {
+      toast(`${f.name} is not a PDF.`, 'err'); continue;
+    }
+    try {
+      const ab = await f.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+      const thumb = await getThumbnail(bytes.slice(0));
+      mergeFiles.push({ file: f, size: f.size, pages: doc.getPageCount(), bytes, thumb });
+    } catch { toast(`Could not read ${f.name}.`, 'err'); }
+  }
+  renderMergeList();
+}
+
+function renderMergeList() {
+  const n = mergeFiles.length;
+  qs('#m-count').textContent = n;
+  qs('#m-size').textContent = fmtBytes(mergeFiles.reduce((a, f) => a + f.size, 0));
+  qs('#m-pages').textContent = mergeFiles.reduce((a, f) => a + f.pages, 0);
+  
+  const wrap = qs('#merge-list-wrap');
+  const dz = qs('#merge-dz');
+  const action = qs('#merge-action');
+  
+  if (n === 0) {
+    wrap.style.display = 'none';
+    dz.style.display = 'block';
+    action.style.display = 'none';
+    return;
+  }
+  
+  wrap.style.display = 'block';
+  dz.style.display = 'none';
+  action.style.display = 'block';
+  qs('#merge-go').disabled = n < 2;
+  
+  const ul = qs('#merge-list');
+  ul.innerHTML = '';
+  mergeFiles.forEach((f, i) => {
+    const li = document.createElement('li');
+    li.className = 'file-item';
+    li.innerHTML = `
+      <div class="file-thumb">${f.thumb ? `<img src="${f.thumb}" alt="">` : '<i class="fa-solid fa-file-pdf"></i>'}</div>
+      <div class="file-item-meta">
+        <span class="file-item-name" title="${f.file.name}">${f.file.name}</span>
+        <span class="file-item-sub">${fmtBytes(f.size)}</span>
+      </div>
+      <span class="file-item-badge">${f.pages}p</span>
+      <button class="file-item-rm" data-i="${i}"><i class="fa-solid fa-xmark"></i></button>
+    `;
+    ul.appendChild(li);
+  });
+  
+  qsa('#merge-list .file-item-rm').forEach(btn => {
+    btn.addEventListener('click', () => { mergeFiles.splice(+btn.dataset.i, 1); renderMergeList(); });
+  });
+}
+
+qs('#merge-dz').addEventListener('dragover', e => e.preventDefault());
+qs('#merge-dz').addEventListener('drop', e => { e.preventDefault(); handleMergeFiles(e.dataTransfer.files); });
+qs('#merge-input').addEventListener('change', e => { handleMergeFiles(e.target.files); e.target.value = ''; });
+qs('#merge-dz').querySelector('.btn-browse').addEventListener('click', e => { e.stopPropagation(); qs('#merge-input').click(); });
+qs('#merge-dz').querySelector('.dz-content').addEventListener('click', () => qs('#merge-input').click());
+qs('#merge-add-btn').addEventListener('click', () => qs('#merge-add-input').click());
+qs('#merge-add-input').addEventListener('change', e => { handleMergeFiles(e.target.files); e.target.value = ''; });
+qs('#merge-clear-btn').addEventListener('click', () => { mergeFiles = []; renderMergeList(); });
+
+qs('#merge-go').addEventListener('click', async () => {
+  if (mergeFiles.length < 2) return;
+  const btn = qs('#merge-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Merging…';
+  qs('#merge-prog').classList.add('show');
+  qs('#merge-prog-fill').style.width = '0%';
+  qs('#merge-prog-pct').textContent = '0%';
+  const res = qs('#merge-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Merging files…</p></div>';
+  
+  try {
+    const merged = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < mergeFiles.length; i++) {
+      const doc = await PDFLib.PDFDocument.load(mergeFiles[i].bytes.slice(0), { ignoreEncryption: true });
+      const pages = await merged.copyPages(doc, doc.getPageIndices());
+      pages.forEach(p => merged.addPage(p));
+      const pct = Math.round(((i+1)/mergeFiles.length)*90);
+      qs('#merge-prog-fill').style.width = pct + '%';
+      qs('#merge-prog-pct').textContent = pct + '%';
+    }
+    const bytes = await merged.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const fname = 'merged-document.pdf';
+    
+    qs('#merge-prog-fill').style.width = '100%';
+    qs('#merge-prog-pct').textContent = '100%';
+    qs('#merge-prog-fill').classList.add('done');
+    
+    res.innerHTML = `
+      <div class="result-item">
+        <div class="result-item-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+        <div class="result-item-meta">
+          <div class="result-item-name">${fname}</div>
+          <div class="result-item-info">${mergeFiles.length} files • ${merged.getPageCount()} pages • ${fmtBytes(blob.size)}</div>
+        </div>
+        <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Download</a>
+      </div>
+      <div class="pdf-preview-pane" id="merge-result-preview" style="border:1px solid var(--border); margin-top:12px; border-radius:var(--r)"></div>`;
+      
+    renderPreview(bytes, 'merge-result-preview', 3);
+    toast('PDFs merged successfully!', 'ok');
+  } catch (err) {
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${err.message}</span></div>`;
+    toast('Merge failed.', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-layer-group"></i> Merge PDFs';
+});
+
+
+// --- SPLIT TOOL ---
+let splitMode = 'range';
+qs('#split-mode-seg').addEventListener('click', e => {
+  const btn = e.target.closest('.seg-btn');
+  if (!btn) return;
+  qsa('#split-mode-seg .seg-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  splitMode = btn.dataset.m;
+  qs('#split-range-group').style.display = splitMode === 'range' ? 'block' : 'none';
+  qs('#split-every-group').style.display = splitMode === 'every' ? 'block' : 'none';
+});
+
+qs('#split-go').addEventListener('click', async () => {
+  const st = singleState.split;
+  if (!st) return;
+  const btn = qs('#split-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Splitting…';
+  qs('#split-prog').classList.add('show');
+  qs('#split-prog-fill').style.width = '0%';
+  qs('#split-prog-pct').textContent = '0%';
+  const res = qs('#split-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Splitting…</p></div>';
+  
+  try {
+    const pdfDoc = await PDFLib.PDFDocument.load(st.bytes.slice(0), { ignoreEncryption: true });
+    const total = pdfDoc.getPageCount();
+    let chunks = [];
+    
+    if (splitMode === 'range') {
+      qs('#split-range').value.split(',').map(r => r.trim()).filter(Boolean).forEach(r => {
+        if (r.includes('-')) {
+          const [a, b] = r.split('-').map(Number);
+          const idx = [];
+          for (let i = Math.max(1,a); i <= Math.min(total,b); i++) idx.push(i-1);
+          if (idx.length) chunks.push(idx);
+        } else {
+          const n = Number(r);
+          if (n >= 1 && n <= total) chunks.push([n-1]);
+        }
+      });
+    } else if (splitMode === 'every') {
+      const n = Math.max(1, parseInt(qs('#split-every-n').value) || 1);
+      for (let i = 0; i < total; i += n) {
+        const idx = [];
+        for (let j = i; j < Math.min(i+n, total); j++) idx.push(j);
+        chunks.push(idx);
+      }
+    } else {
+      for (let i = 0; i < total; i++) chunks.push([i]);
+    }
+    
+    let html = '';
+    for (let c = 0; c < chunks.length; c++) {
+      const newDoc = await PDFLib.PDFDocument.create();
+      const pages = await newDoc.copyPages(pdfDoc, chunks[c]);
+      pages.forEach(p => newDoc.addPage(p));
+      const bytes = await newDoc.save();
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const fname = `${st.file.name.replace(/\.pdf$/i,'')}_part${c+1}.pdf`;
+      
+      html += `
+        <div class="result-item">
+          <div class="result-item-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div class="result-item-meta">
+            <div class="result-item-name">${fname}</div>
+            <div class="result-item-info">Pages ${chunks[c].map(i=>i+1).join(', ')} • ${fmtBytes(blob.size)}</div>
+          </div>
+          <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Save</a>
+        </div>`;
+        
+      const pct = Math.round(((c+1)/chunks.length)*100);
+      qs('#split-prog-fill').style.width = pct + '%';
+      qs('#split-prog-pct').textContent = pct + '%';
+      await new Promise(r => setTimeout(r, 10));
+    }
+    
+    res.innerHTML = html;
+    qs('#split-prog-fill').classList.add('done');
+    toast(`Split into ${chunks.length} files!`, 'ok');
+  } catch (err) {
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${err.message}</span></div>`;
+    toast('Split failed.', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-scissors"></i> Split PDF';
+});
+
+
+// --- COMPRESS TOOL (Smart HD Rasterization) ---
+let compressLevel = 'medium';
+qs('#compress-lvl-grid').addEventListener('click', e => {
+  const btn = e.target.closest('.level-card');
+  if (!btn) return;
+  qsa('#compress-lvl-grid .level-card').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  compressLevel = btn.dataset.l;
+});
+
+qs('#compress-go').addEventListener('click', async () => {
+  const st = singleState.compress;
+  if (!st) return;
+  const btn = qs('#compress-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Compressing…';
+  qs('#compress-prog').classList.add('show');
+  qs('#compress-prog-fill').style.width = '0%';
+  qs('#compress-prog-pct').textContent = '0%';
+  const res = qs('#compress-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Compressing…</p></div>';
+  
+  try {
+    let bytes;
+    
+    if (compressLevel === 'low') {
+      // Lossless
+      const pdfDoc = await PDFLib.PDFDocument.load(st.bytes.slice(0), { ignoreEncryption: true });
+      pdfDoc.setTitle(''); pdfDoc.setAuthor(''); pdfDoc.setSubject(''); pdfDoc.setProducer(''); pdfDoc.setCreator('');
+      bytes = await pdfDoc.save({ useObjectStreams: true });
+    } else {
+      // Recommended & Extreme -> Rasterize to HD JPEGs
+      const quality = compressLevel === 'medium' ? 0.65 : 0.4; // 65% quality maintains good visual look
+      const scale = compressLevel === 'medium' ? 2.0 : 1.5;   // 2.0 Scale = 144 DPI (HD quality text)
+      
+      const pdfjsDoc = await pdfjsLib.getDocument({ data: st.bytes.slice(0) }).promise;
+      const pdfLibDoc = await PDFLib.PDFDocument.create();
+      
+      for (let i = 1; i <= pdfjsDoc.numPages; i++) {
+        const page = await pdfjsDoc.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        
+        const jpgBuffer = await new Promise(resolve => canvas.toBlob(b => b.arrayBuffer().then(resolve), 'image/jpeg', quality));
+        const img = await pdfLibDoc.embedJpg(jpgBuffer);
+        const p = pdfLibDoc.addPage([viewport.width, viewport.height]);
+        p.drawImage(img, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+        
+        const pct = Math.round((i / pdfjsDoc.numPages) * 90);
+        qs('#compress-prog-fill').style.width = pct + '%';
+        qs('#compress-prog-pct').textContent = pct + '%';
+        await new Promise(r => setTimeout(r, 0));
+      }
+      bytes = await pdfLibDoc.save();
+    }
+    
+    qs('#compress-prog-fill').style.width = '100%';
+    qs('#compress-prog-pct').textContent = '100%';
+    qs('#compress-prog-fill').classList.add('done');
+    
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const ratio = ((1 - blob.size / st.size) * 100).toFixed(1);
+    const saved = Number(ratio);
+    const fname = st.file.name.replace(/\.pdf$/i,'') + '_compressed.pdf';
+    const savingsHtml = saved > 0 ? `<span style="color:var(--ok);font-weight:600;margin-left:6px"><i class="fa-solid fa-arrow-down"></i> ${ratio}% smaller</span>` : '';
+    
+    res.innerHTML = `
+      <div class="result-item">
+        <div class="result-item-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+        <div class="result-item-meta">
+          <div class="result-item-name">${fname} ${savingsHtml}</div>
+          <div class="result-item-info">${fmtBytes(st.size)} → ${fmtBytes(blob.size)}</div>
+        </div>
+        <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Download</a>
+      </div>
+      <div class="pdf-preview-pane" id="compress-result-preview" style="border:1px solid var(--border); margin-top:12px; border-radius:var(--r)"></div>`;
+      
+    renderPreview(bytes, 'compress-result-preview', 1);
+    toast(saved > 0 ? `Compressed — ${ratio}% smaller!` : 'Processing complete.', 'ok');
+    
+  } catch (err) {
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${err.message}</span></div>`;
+    toast('Compression failed.', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF';
+});
+
+
+// --- ROTATE TOOL ---
+let rotateAngle = 90;
+qs('#angle-picker').addEventListener('click', e => {
+  const btn = e.target.closest('.angle-card');
+  if (!btn) return;
+  qsa('#angle-picker .angle-card').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  rotateAngle = parseInt(btn.dataset.a);
+});
+
+qs('#rotate-go').addEventListener('click', async () => {
+  const st = singleState.rotate;
+  if (!st) return;
+  const btn = qs('#rotate-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rotating…';
+  qs('#rotate-prog').classList.add('show');
+  qs('#rotate-prog-fill').style.width = '50%';
+  qs('#rotate-prog-pct').textContent = '50%';
+  const res = qs('#rotate-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Rotating…</p></div>';
+  
+  try {
+    const pdfDoc = await PDFLib.PDFDocument.load(st.bytes.slice(0), { ignoreEncryption: true });
+    const pages = pdfDoc.getPages();
+    pages.forEach(page => {
+      const cur = page.getRotation().angle;
+      page.setRotation(PDFLib.degrees((cur + rotateAngle) % 360));
+    });
+    const bytes = await pdfDoc.save();
+    
+    qs('#rotate-prog-fill').style.width = '100%';
+    qs('#rotate-prog-pct').textContent = '100%';
+    qs('#rotate-prog-fill').classList.add('done');
+    
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const fname = st.file.name.replace(/\.pdf$/i,'') + `_rotated${rotateAngle}.pdf`;
+    
+    res.innerHTML = `
+      <div class="result-item">
+        <div class="result-item-icon"><i class="fa-solid fa-file-circle-check"></i></div>
+        <div class="result-item-meta">
+          <div class="result-item-name">${fname}</div>
+          <div class="result-item-info">Rotated by ${rotateAngle}° • ${fmtBytes(blob.size)}</div>
+        </div>
+        <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Download</a>
+      </div>
+      <div class="pdf-preview-pane" id="rotate-result-preview" style="border:1px solid var(--border); margin-top:12px; border-radius:var(--r)"></div>`;
+      
+    renderPreview(bytes, 'rotate-result-preview', 1);
+    toast('Pages rotated successfully!', 'ok');
+  } catch (err) {
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${err.message}</span></div>`;
+    toast('Rotation failed.', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Rotate Pages';
+});
+
+
+// --- LOCK / UNLOCK TOOL (AES-256 Encryption) ---
+function setupEye(inputId, btnId) {
+  qs(`#${btnId}`).addEventListener('click', () => {
+    const inp = qs(`#${inputId}`);
+    const eye = qs(`#${btnId} i`);
+    if (inp.type === 'password') { inp.type = 'text'; eye.className = 'fa-solid fa-eye-slash'; }
+    else { inp.type = 'password'; eye.className = 'fa-solid fa-eye'; }
+  });
+}
+setupEye('lock-pw', 'lock-pw-eye');
+setupEye('lock-pw2', 'lock-pw2-eye');
+setupEye('unlock-pw', 'unlock-pw-eye');
+
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const raw = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt']);
+}
+
+qs('#lock-go').addEventListener('click', async () => {
+  const st = singleState.lock;
+  const pw = qs('#lock-pw').value;
+  const pw2 = qs('#lock-pw2').value;
+  if (!pw || pw.length < 4) { toast('Password must be at least 4 characters.', 'err'); return; }
+  if (pw !== pw2) { toast('Passwords do not match.', 'err'); return; }
+  
+  const btn = qs('#lock-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Encrypting…';
+  qs('#lock-prog').classList.add('show');
+  qs('#lock-prog-fill').style.width = '40%';
+  qs('#lock-prog-pct').textContent = '40%';
+  const res = qs('#lock-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Encrypting…</p></div>';
+  
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(pw, salt);
+    
+    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, st.bytes.slice(0));
+    
+    const magic = new TextEncoder().encode('PDFTK001');
+    const out = new Uint8Array(magic.length + salt.length + iv.length + encrypted.byteLength);
+    let off = 0;
+    out.set(magic, off); off += magic.length;
+    out.set(salt, off); off += salt.length;
+    out.set(iv, off); off += iv.length;
+    out.set(new Uint8Array(encrypted), off);
+    
+    qs('#lock-prog-fill').style.width = '100%';
+    qs('#lock-prog-pct').textContent = '100%';
+    qs('#lock-prog-fill').classList.add('done');
+    
+    const blob = new Blob([out], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const fname = st.file.name.replace(/\.pdf$/i,'') + '.encrypted'; // Changed to .encrypted to prevent PDF reader errors
+    
+    res.innerHTML = `
+      <div class="result-item">
+        <div class="result-item-icon"><i class="fa-solid fa-lock"></i></div>
+        <div class="result-item-meta">
+          <div class="result-item-name">${fname}</div>
+          <div class="result-item-info">AES-256 Encrypted • ${fmtBytes(blob.size)}</div>
+        </div>
+        <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Download</a>
+      </div>`;
+    toast('File encrypted successfully!', 'ok');
+  } catch (err) {
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${err.message}</span></div>`;
+    toast('Encryption failed.', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-lock"></i> Encrypt PDF';
+});
+
+qs('#unlock-go').addEventListener('click', async () => {
+  const st = singleState.unlock;
+  const pw = qs('#unlock-pw').value;
+  if (!pw) { toast('Enter the password to decrypt.', 'err'); return; }
+  
+  const btn = qs('#unlock-go');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Decrypting…';
+  qs('#unlock-prog').classList.add('show');
+  qs('#unlock-prog-fill').style.width = '40%';
+  qs('#unlock-prog-pct').textContent = '40%';
+  const res = qs('#unlock-result');
+  res.innerHTML = '<div class="result-empty"><i class="fa-solid fa-spinner fa-spin"></i><p>Decrypting…</p></div>';
+  
+  try {
+    const view = st.bytes;
+    const magic = new TextDecoder().decode(view.slice(0, 8));
+    if (magic !== 'PDFTK001') throw new Error('This file was not encrypted with PDF Toolkit.');
+    
+    const salt = view.slice(8, 24);
+    const iv = view.slice(24, 36);
+    const ciphertext = view.slice(36);
+    
+    const key = await deriveKey(pw, salt);
+    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    const decBytes = new Uint8Array(decrypted);
+    
+    qs('#unlock-prog-fill').style.width = '100%';
+    qs('#unlock-prog-pct').textContent = '100%';
+    qs('#unlock-prog-fill').classList.add('done');
+    
+    const blob = new Blob([decBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const fname = st.file.name.replace(/\.encrypted$/i, '').replace(/\.encrypted\.pdf$/i, '') + '.pdf';
+    
+    res.innerHTML = `
+      <div class="result-item">
+        <div class="result-item-icon"><i class="fa-solid fa-lock-open"></i></div>
+        <div class="result-item-meta">
+          <div class="result-item-name">${fname}</div>
+          <div class="result-item-info">Decrypted • ${fmtBytes(blob.size)}</div>
+        </div>
+        <a class="btn-download" href="${url}" download="${fname}"><i class="fa-solid fa-download"></i> Download</a>
+      </div>
+      <div class="pdf-preview-pane" id="unlock-result-preview" style="border:1px solid var(--border); margin-top:12px; border-radius:var(--r)"></div>`;
+      
+    renderPreview(decBytes, 'unlock-result-preview', 2);
+    toast('File decrypted successfully!', 'ok');
+    qs('#ul-enc-s').textContent = 'Unlocked';
+  } catch (err) {
+    const msg = err.message.includes('PDF Toolkit') ? err.message : 'Wrong password or corrupt file.';
+    res.innerHTML = `<div class="result-error"><i class="fa-solid fa-triangle-exclamation"></i><span>${msg}</span></div>`;
+    toast(msg, 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Decrypt PDF';
+});
+</script>
+</body>
+</html>
